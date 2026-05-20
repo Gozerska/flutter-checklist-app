@@ -51,7 +51,7 @@ class HomePage extends StatefulWidget {
 // Clase donde vive toda la lógica y estado de la pantalla
 class _HomePageState extends State<HomePage> {
   // Lista que guarda si cada tarea está marcada o no
-  List<bool> checked = [false, false, false, false, false];
+  List<bool> checked = [false, false, false, false, false, false, false, false, false];
 
   double progreso = 0.0;
 
@@ -89,7 +89,12 @@ class _HomePageState extends State<HomePage> {
     checked[2] = prefs.getBool('${hoy}_item2') ?? false;
     checked[3] = prefs.getBool('${hoy}_item3') ?? false;
     checked[4] = prefs.getBool('${hoy}_item4') ?? false;
+    checked[5] = prefs.getBool('${hoy}_item5') ?? false;
+    checked[6] = prefs.getBool('${hoy}_item6') ?? false;
+    checked[7] = prefs.getBool('${hoy}_item7') ?? false;
+    checked[8] = prefs.getBool('${hoy}_item8') ?? false;
 
+    calcularProgreso();
     setState(() {});
   }
 
@@ -97,6 +102,14 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     // Estructura principal de pantalla
+
+ // Variable que verifica si todas las tareas de Rewards están completas
+  bool rewardsCompletado =
+      checked[5] &&
+      checked[6] &&
+      checked[7] &&
+      checked[8];
+
     return Scaffold(
       // Color de fondo general
       backgroundColor: const Color.fromARGB(255, 218, 218, 219),
@@ -133,24 +146,7 @@ class _HomePageState extends State<HomePage> {
           children: [
             // Espacio vertical
             const SizedBox(height: 20),
-            LinearProgressIndicator(value: progreso, minHeight: 20),
-
-            const SizedBox(height: 10),
-
-            Text("${(progreso * 100).toInt()}% completado"),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const HistorialPage(),
-                  ),
-                );
-              },
-              child: const Text("Ver historial semanal"),
-            ),
-
-            const SizedBox(height: 10),
+         
             // Expande la lista para ocupar espacio disponible
             Expanded(
               // Lista desplazable
@@ -309,9 +305,183 @@ class _HomePageState extends State<HomePage> {
                     // Texto mostrado
                     title: const Text('Magnesio'),
                   ),
+                  ExpansionTile(
+  
+  title: Row(
+  children: [
+
+    Icon(
+      rewardsCompletado
+          ? Icons.check_box
+          : Icons.check_box_outline_blank,
+      color: Colors.black,
+    ),
+
+    const SizedBox(width: 10),
+
+    const Text(
+      "Rewards",
+      style: TextStyle(
+        fontWeight: FontWeight.bold,
+        fontSize: 18,
+      ),
+    ),
+  ],
+),
+
+  children: [
+
+    ListTile(
+      leading: IconButton(
+        icon: Icon(
+          checked[5]
+              ? Icons.check_box
+              : Icons.check_box_outline_blank,
+          color: Colors.black,
+        ),
+
+        onPressed: () async {
+
+          final prefs =
+              await SharedPreferences.getInstance();
+
+          setState(() {
+
+            checked[5] = !checked[5];
+
+            calcularProgreso();
+          });
+
+          await prefs.setBool(
+            '${hoy}_item5',
+            checked[5],
+          );
+        },
+      ),
+
+      title: const Text('Bing celular'),
+    ),
+
+    ListTile(
+      leading: IconButton(
+        icon: Icon(
+          checked[6]
+              ? Icons.check_box
+              : Icons.check_box_outline_blank,
+          color: Colors.black,
+        ),
+
+        onPressed: () async {
+
+          final prefs =
+              await SharedPreferences.getInstance();
+
+          setState(() {
+
+            checked[6] = !checked[6];
+
+            calcularProgreso();
+          });
+
+          await prefs.setBool(
+            '${hoy}_item6',
+            checked[6],
+          );
+        },
+      ),
+
+      title: const Text('Bing tablet'),
+    ),
+
+    ListTile(
+      leading: IconButton(
+        icon: Icon(
+          checked[7]
+              ? Icons.check_box
+              : Icons.check_box_outline_blank,
+          color: Colors.black,
+        ),
+
+        onPressed: () async {
+
+          final prefs =
+              await SharedPreferences.getInstance();
+
+          setState(() {
+
+            checked[7] = !checked[7];
+
+            calcularProgreso();
+          });
+
+          await prefs.setBool(
+            '${hoy}_item7',
+            checked[7],
+          );
+        },
+      ),
+
+      title: const Text('Rewards Xbox'),
+    ),
+
+    ListTile(
+      leading: IconButton(
+        icon: Icon(
+          checked[8]
+              ? Icons.check_box
+              : Icons.check_box_outline_blank,
+          color: Colors.black,
+        ),
+
+        onPressed: () async {
+
+          final prefs =
+              await SharedPreferences.getInstance();
+
+          setState(() {
+
+            checked[8] = !checked[8];
+
+            calcularProgreso();
+          });
+
+          await prefs.setBool(
+            '${hoy}_item8',
+            checked[8],
+          );
+        },
+      ),
+
+      title: const Text('Rewards PC'),
+    ),
+  ],
+),
                 ],
               ),
             ),
+               LinearProgressIndicator(
+              value: progreso,
+              minHeight: 20,
+              backgroundColor: const Color.fromARGB(255, 182, 18, 18),
+              valueColor: const AlwaysStoppedAnimation<Color>(Color.fromARGB(255, 0, 0, 0)),
+            ),
+
+            const SizedBox(height: 10),
+
+            Text("${(progreso * 100).toInt()}% completado"),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const HistorialPage(),
+                  ),
+                );
+              },
+              child: const Text("Ver historial semanal"),
+            ),
+
+            const SizedBox(height: 10),
           ],
         ),
       ),
@@ -366,6 +536,18 @@ class _HistorialPageState extends State<HistorialPage> {
       if (prefs.getBool('${dia}_item4') == true) {
         texto += '\n✔ Magnesio';
       }
+      if (prefs.getBool('${dia}_item5') == true) {
+        texto += '\n✔ Bing Celular';
+      }
+      if (prefs.getBool('${dia}_item6') == true) {
+        texto += '\n✔ Bing Tablet';
+      }
+      if (prefs.getBool('${dia}_item7') == true) {
+        texto += '\n✔ Rewards Xbox';
+      }
+      if (prefs.getBool('${dia}_item8') == true) {
+        texto += '\n✔ Rewards PC';
+      }
 
       dias.add(texto);
     }
@@ -398,6 +580,8 @@ class _HistorialPageState extends State<HistorialPage> {
           );
         },
       ),
+
+      
     );
   }
 }

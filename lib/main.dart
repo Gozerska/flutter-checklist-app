@@ -18,16 +18,13 @@ class MyApp extends StatelessWidget {
   // Método que construye la interfaz
   @override
   Widget build(BuildContext context) {
-
     // MaterialApp es la base visual de Flutter
     return MaterialApp(
-
       // Nombre de la aplicación
       title: 'Checklist App',
 
       // Tema visual general
       theme: ThemeData(
-
         // Genera una paleta de colores automática
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
       ),
@@ -43,7 +40,6 @@ class MyApp extends StatelessWidget {
 
 // Clase StatefulWidget porque la interfaz cambia dinámicamente
 class HomePage extends StatefulWidget {
-
   // Constructor
   const HomePage({super.key});
 
@@ -54,20 +50,27 @@ class HomePage extends StatefulWidget {
 
 // Clase donde vive toda la lógica y estado de la pantalla
 class _HomePageState extends State<HomePage> {
-
   // Lista que guarda si cada tarea está marcada o no
-  List<bool> checked = [
-    false,
-    false,
-    false,
-    false,
-    false,
-  ];
+  List<bool> checked = [false, false, false, false, false];
 
+  double progreso = 0.0;
+
+  void calcularProgreso() {
+    int completadas = 0;
+
+    for (bool item in checked) {
+      if (item == true) {
+        completadas++;
+      }
+    }
+
+    progreso = completadas / checked.length;
+  }
+
+  String hoy = "";
   // Se ejecuta una sola vez al abrir la pantalla
   @override
   void initState() {
-
     // Ejecuta primero la lógica original de Flutter
     super.initState();
 
@@ -77,77 +80,39 @@ class _HomePageState extends State<HomePage> {
 
   // Función para cargar datos guardados en el celular
   Future<void> cargarDatos() async {
-
-    // Obtiene acceso al almacenamiento local
     final prefs = await SharedPreferences.getInstance();
 
-    // Obtiene la fecha actual
-    String hoy = DateTime.now().toString().substring(0, 10);
+    hoy = DateTime.now().toString().substring(0, 10);
 
-    // Lee la última fecha guardada
-    String? ultimaFecha = prefs.getString('fecha');
+    checked[0] = prefs.getBool('${hoy}_item0') ?? false;
+    checked[1] = prefs.getBool('${hoy}_item1') ?? false;
+    checked[2] = prefs.getBool('${hoy}_item2') ?? false;
+    checked[3] = prefs.getBool('${hoy}_item3') ?? false;
+    checked[4] = prefs.getBool('${hoy}_item4') ?? false;
 
-    // Verifica si la fecha guardada es igual a hoy
-    if (ultimaFecha == hoy) {
-
-      // Carga el estado guardado de cada tarea
-      checked[0] = prefs.getBool('item0') ?? false;
-      checked[1] = prefs.getBool('item1') ?? false;
-      checked[2] = prefs.getBool('item2') ?? false;
-      checked[3] = prefs.getBool('item3') ?? false;
-      checked[4] = prefs.getBool('item4') ?? false;
-
-    } else {
-
-      // Reinicia todas las tareas si cambió el día
-      checked = [
-        false,
-        false,
-        false,
-        false,
-        false,
-      ];
-
-      // Guarda cada tarea como desmarcada
-      await prefs.setBool('item0', false);
-      await prefs.setBool('item1', false);
-      await prefs.setBool('item2', false);
-      await prefs.setBool('item3', false);
-      await prefs.setBool('item4', false);
-
-      // Guarda la nueva fecha actual
-      await prefs.setString('fecha', hoy);
-    }
-
-    // Actualiza visualmente la pantalla
     setState(() {});
   }
 
   // Construye toda la interfaz visual
   @override
   Widget build(BuildContext context) {
-
     // Estructura principal de pantalla
     return Scaffold(
-
       // Color de fondo general
       backgroundColor: const Color.fromARGB(255, 218, 218, 219),
 
       // Barra superior de la aplicación
       appBar: AppBar(
-
         // Color de la barra superior
         backgroundColor: const Color.fromARGB(255, 0, 0, 0),
 
         // Texto del título
         title: const Text(
-
           // Texto visible
           "Actividades Diarias",
 
           // Estilo visual del texto
           style: TextStyle(
-
             // Color del texto
             color: Color.fromARGB(255, 255, 255, 255),
 
@@ -159,41 +124,48 @@ class _HomePageState extends State<HomePage> {
 
       // Contenido principal de la pantalla
       body: Padding(
-
         // Espaciado interno
         padding: const EdgeInsets.all(16),
 
         // Organiza widgets verticalmente
         child: Column(
-
           // Lista de widgets hijos
           children: [
-
             // Espacio vertical
             const SizedBox(height: 20),
+            LinearProgressIndicator(value: progreso, minHeight: 20),
 
+            const SizedBox(height: 10),
+
+            Text("${(progreso * 100).toInt()}% completado"),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const HistorialPage(),
+                  ),
+                );
+              },
+              child: const Text("Ver historial semanal"),
+            ),
+
+            const SizedBox(height: 10),
             // Expande la lista para ocupar espacio disponible
             Expanded(
-
               // Lista desplazable
               child: ListView(
-
                 // Elementos de la lista
                 children: [
-
                   // Primer elemento de checklist
                   ListTile(
-
                     // Icono izquierdo interactivo
                     leading: IconButton(
-
                       // Icono dinámico
                       icon: Icon(
-
                         // Si está marcado muestra checkbox lleno
                         checked[0]
                             ? Icons.check_box
-
                             // Si no está marcado muestra vacío
                             : Icons.check_box_outline_blank,
 
@@ -203,20 +175,18 @@ class _HomePageState extends State<HomePage> {
 
                       // Acción al presionar
                       onPressed: () async {
-
                         // Acceso al almacenamiento local
-                        final prefs =
-                            await SharedPreferences.getInstance();
+                        final prefs = await SharedPreferences.getInstance();
 
                         // Actualiza interfaz
                         setState(() {
-
                           // Invierte el valor true/false
                           checked[0] = !checked[0];
+                          calcularProgreso();
                         });
 
                         // Guarda el nuevo valor
-                        await prefs.setBool('item0', checked[0]);
+                        await prefs.setBool('${hoy}_item0', checked[0]);
                       },
                     ),
 
@@ -234,20 +204,18 @@ class _HomePageState extends State<HomePage> {
                         color: Colors.black,
                       ),
                       onPressed: () async {
-
                         // Acceso al almacenamiento local
-                        final prefs =
-                            await SharedPreferences.getInstance();
+                        final prefs = await SharedPreferences.getInstance();
 
                         // Actualiza interfaz
                         setState(() {
-
                           // Cambia el estado de la tarea
                           checked[1] = !checked[1];
+                          calcularProgreso();
                         });
 
                         // Guarda el estado
-                        await prefs.setBool('item1', checked[1]);
+                        await prefs.setBool('${hoy}_item1', checked[1]);
                       },
                     ),
 
@@ -265,20 +233,18 @@ class _HomePageState extends State<HomePage> {
                         color: Colors.black,
                       ),
                       onPressed: () async {
-
                         // Acceso al almacenamiento
-                        final prefs =
-                            await SharedPreferences.getInstance();
+                        final prefs = await SharedPreferences.getInstance();
 
                         // Refresca interfaz
                         setState(() {
-
                           // Cambia valor booleano
                           checked[2] = !checked[2];
+                          calcularProgreso();
                         });
 
                         // Guarda nuevo estado
-                        await prefs.setBool('item2', checked[2]);
+                        await prefs.setBool('${hoy}_item2', checked[2]);
                       },
                     ),
 
@@ -296,20 +262,18 @@ class _HomePageState extends State<HomePage> {
                         color: Colors.black,
                       ),
                       onPressed: () async {
-
                         // Acceso a SharedPreferences
-                        final prefs =
-                            await SharedPreferences.getInstance();
+                        final prefs = await SharedPreferences.getInstance();
 
                         // Actualiza pantalla
                         setState(() {
-
                           // Cambia estado actual
                           checked[3] = !checked[3];
+                          calcularProgreso();
                         });
 
                         // Guarda el dato
-                        await prefs.setBool('item3', checked[3]);
+                        await prefs.setBool('${hoy}_item3', checked[3]);
                       },
                     ),
 
@@ -327,20 +291,18 @@ class _HomePageState extends State<HomePage> {
                         color: Colors.black,
                       ),
                       onPressed: () async {
-
                         // Obtiene acceso al almacenamiento
-                        final prefs =
-                            await SharedPreferences.getInstance();
+                        final prefs = await SharedPreferences.getInstance();
 
                         // Redibuja la interfaz
                         setState(() {
-
                           // Cambia true por false o viceversa
                           checked[4] = !checked[4];
+                          calcularProgreso();
                         });
 
                         // Guarda el nuevo estado
-                        await prefs.setBool('item4', checked[4]);
+                        await prefs.setBool('${hoy}_item4', checked[4]);
                       },
                     ),
 
@@ -357,3 +319,85 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
+class HistorialPage extends StatefulWidget {
+  const HistorialPage({super.key});
+
+  @override
+  State<HistorialPage> createState() => _HistorialPageState();
+}
+
+class _HistorialPageState extends State<HistorialPage> {
+  List<String> historial = [];
+
+  @override
+  void initState() {
+    super.initState();
+    cargarHistorial();
+  }
+
+  Future<void> cargarHistorial() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    List<String> dias = [];
+
+    for (int i = 0; i < 7; i++) {
+      DateTime fecha = DateTime.now().subtract(Duration(days: i));
+
+      String dia = fecha.toString().substring(0, 10);
+
+      String texto = dia;
+
+      if (prefs.getBool('${dia}_item0') == true) {
+        texto += '\n✔ Vitaminas';
+      }
+
+      if (prefs.getBool('${dia}_item1') == true) {
+        texto += '\n✔ Creatina';
+      }
+
+      if (prefs.getBool('${dia}_item2') == true) {
+        texto += '\n✔ Gym';
+      }
+
+      if (prefs.getBool('${dia}_item3') == true) {
+        texto += '\n✔ Cardio';
+      }
+
+      if (prefs.getBool('${dia}_item4') == true) {
+        texto += '\n✔ Magnesio';
+      }
+
+      dias.add(texto);
+    }
+
+    setState(() {
+      historial = dias;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("Historial semanal")),
+
+      body: ListView.builder(
+        itemCount: historial.length,
+
+        itemBuilder: (context, index) {
+          return Card(
+            margin: const EdgeInsets.all(10),
+
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+
+              child: Text(
+                historial[index],
+                style: const TextStyle(fontSize: 18),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

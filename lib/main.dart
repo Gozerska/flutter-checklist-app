@@ -1,59 +1,99 @@
-// Importa el paquete para guardar datos localmente en el celular
+// ======================================
+// IMPORTACIONES
+// ======================================
+
+// Guarda datos localmente
 import 'package:shared_preferences/shared_preferences.dart';
 
-// Importa los widgets y herramientas visuales de Flutter
+// Widgets y herramientas visuales de Flutter
 import 'package:flutter/material.dart';
 
-// Función principal que inicia la aplicación
+import 'package:percent_indicator/circular_percent_indicator.dart';
+
+// ======================================
+// FUNCIÓN PRINCIPAL
+// ======================================
+
 void main() {
-  // Ejecuta la clase principal de la app
   runApp(const MyApp());
 }
 
-// Clase principal de la aplicación
+// ======================================
+// APLICACIÓN PRINCIPAL
+// ======================================
+
 class MyApp extends StatelessWidget {
-  // Constructor de la clase
   const MyApp({super.key});
 
-  // Método que construye la interfaz
   @override
   Widget build(BuildContext context) {
-    // MaterialApp es la base visual de Flutter
     return MaterialApp(
-      // Nombre de la aplicación
       title: 'Checklist App',
 
-      // Tema visual general
       theme: ThemeData(
-        // Genera una paleta de colores automática
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
       ),
 
-      // Pantalla principal de la app
       home: const HomePage(),
 
-      // Oculta la etiqueta DEBUG
       debugShowCheckedModeBanner: false,
     );
   }
 }
 
-// Clase StatefulWidget porque la interfaz cambia dinámicamente
+// ======================================
+// PANTALLA PRINCIPAL
+// ======================================
+
 class HomePage extends StatefulWidget {
-  // Constructor
   const HomePage({super.key});
 
-  // Crea el estado mutable de la pantalla
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
-// Clase donde vive toda la lógica y estado de la pantalla
+// ======================================
+// ESTADO Y LÓGICA PRINCIPAL
+// ======================================
+
 class _HomePageState extends State<HomePage> {
-  // Lista que guarda si cada tarea está marcada o no
-  List<bool> checked = [false, false, false, false, false, false, false, false, false];
+  // ======================================
+  // VARIABLES DEL CHECKLIST
+  // ======================================
+
+  List<bool> checked = [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+  ];
+
+  // ======================================
+  // VARIABLES DE CALORÍAS
+  // ======================================
+
+  List<Map<String, dynamic>> comidas = [];
+
+  int totalCalorias = 0;
+
+  int metaCalorias = 1800;
+
+  // ======================================
+  // VARIABLES GENERALES
+  // ======================================
 
   double progreso = 0.0;
+
+  String hoy = "";
+
+  // ======================================
+  // FUNCIONES DE PROGRESO
+  // ======================================
 
   void calcularProgreso() {
     int completadas = 0;
@@ -67,18 +107,33 @@ class _HomePageState extends State<HomePage> {
     progreso = completadas / checked.length;
   }
 
-  String hoy = "";
-  // Se ejecuta una sola vez al abrir la pantalla
+  // ======================================
+  // FUNCIONES DE CALORÍAS
+  // ======================================
+
+  void calcularCalorias() {
+    totalCalorias = 0;
+
+    for (var comida in comidas) {
+      totalCalorias += comida["calorias"] as int;
+    }
+  }
+
+  // ======================================
+  // CICLO DE VIDA
+  // ======================================
+
   @override
   void initState() {
-    // Ejecuta primero la lógica original de Flutter
     super.initState();
 
-    // Carga datos guardados anteriormente
     cargarDatos();
   }
 
-  // Función para cargar datos guardados en el celular
+  // ======================================
+  // CARGA DE DATOS
+  // ======================================
+
   Future<void> cargarDatos() async {
     final prefs = await SharedPreferences.getInstance();
 
@@ -94,390 +149,718 @@ class _HomePageState extends State<HomePage> {
     checked[7] = prefs.getBool('${hoy}_item7') ?? false;
     checked[8] = prefs.getBool('${hoy}_item8') ?? false;
 
+    // =========================
+// CARGAR COMIDAS DEL DÍA
+// =========================
+
+List<String> comidasGuardadas =
+    prefs.getStringList('${hoy}_comidas') ?? [];
+
+// Limpia la lista actual
+comidas.clear();
+
+// Recorre comidas guardadas
+for (String item in comidasGuardadas) {
+
+  List<String> partes = item.split('|');
+
+  comidas.add({
+    "nombre": partes[0],
+    "calorias": int.parse(partes[1]),
+  });
+}
+
+// Recalcula calorías
+calcularCalorias();
+
     calcularProgreso();
+
     setState(() {});
   }
 
-  // Construye toda la interfaz visual
+  // ======================================
+  // VENTANA PARA AGREGAR COMIDA
+  // ======================================
+
+  void mostrarDialogoComida() {
+    TextEditingController nombreController = TextEditingController();
+
+    TextEditingController caloriasController = TextEditingController();
+
+    showDialog(
+      context: context,
+
+      builder: (context) {
+        return AlertDialog(
+          title: const Text("Agregar comida"),
+
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+
+            children: [
+              TextField(
+                controller: nombreController,
+
+                decoration: const InputDecoration(labelText: "Comida"),
+              ),
+
+              TextField(
+                controller: caloriasController,
+
+                keyboardType: TextInputType.number,
+
+                decoration: const InputDecoration(labelText: "Calorías"),
+              ),
+            ],
+          ),
+
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+              },
+
+              child: const Text("Cancelar"),
+            ),
+
+            // Botón guardar
+ElevatedButton(
+  onPressed: () async {
+
+    // Acceso al almacenamiento local
+    final prefs = await SharedPreferences.getInstance();
+
+    setState(() {
+
+      // Agrega comida a la lista
+      comidas.add({
+        "nombre": nombreController.text,
+        "calorias": int.parse(caloriasController.text),
+      });
+
+      // Recalcula calorías
+      calcularCalorias();
+    });
+
+    // Guarda comidas del día
+    await prefs.setStringList(
+      '${hoy}_comidas',
+      comidas.map((comida) {
+        return '${comida["nombre"]}|${comida["calorias"]}';
+      }).toList(),
+    );
+
+    // Cierra ventana
+    Navigator.pop(context);
+  },
+
+  child: const Text("Guardar"),
+),
+          ],
+        );
+      },
+    );
+  }
+
+  // ======================================
+  // INTERFAZ PRINCIPAL
+  // ======================================
+
   @override
   Widget build(BuildContext context) {
-    // Estructura principal de pantalla
-
- // Variable que verifica si todas las tareas de Rewards están completas
-  bool rewardsCompletado =
-      checked[5] &&
-      checked[6] &&
-      checked[7] &&
-      checked[8];
+    bool rewardsCompletado =
+        checked[5] && checked[6] && checked[7] && checked[8];
 
     return Scaffold(
-      // Color de fondo general
       backgroundColor: const Color.fromARGB(255, 218, 218, 219),
 
-      // Barra superior de la aplicación
       appBar: AppBar(
-        // Color de la barra superior
         backgroundColor: const Color.fromARGB(255, 0, 0, 0),
 
-        // Texto del título
         title: const Text(
-          // Texto visible
           "Actividades Diarias",
 
-          // Estilo visual del texto
-          style: TextStyle(
-            // Color del texto
-            color: Color.fromARGB(255, 255, 255, 255),
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
+      ),
 
-            // Texto en negrita
-            fontWeight: FontWeight.bold,
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+
+        child: SingleChildScrollView(
+  child: Column(
+          children: [
+            const SizedBox(height: 20),
+
+            SizedBox(
+  height: 380,
+
+  child: Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+
+    children: [
+
+      // ======================================
+      // CHECKLIST
+      // ======================================
+
+      Expanded(
+        flex: 2,
+
+        child: Card(
+          elevation: 4,
+
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+
+            child: ListView(
+              children: [
+
+                ListTile(
+  contentPadding: EdgeInsets.zero,
+
+  dense: true,
+  visualDensity: VisualDensity.compact,
+  horizontalTitleGap: 2,
+  minLeadingWidth: 0,
+
+  leading: IconButton(
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints(),
+
+    iconSize: 20,
+
+    icon: Icon(
+      checked[0]
+          ? Icons.check_box
+          : Icons.check_box_outline_blank,
+    ),
+
+    onPressed: () async {
+      final prefs =
+          await SharedPreferences.getInstance();
+
+      setState(() {
+        checked[0] = !checked[0];
+        calcularProgreso();
+      });
+
+      await prefs.setBool(
+        '${hoy}_item0',
+        checked[0],
+      );
+    },
+  ),
+
+  title: const Text(
+    'Vitaminas',
+    style: TextStyle(fontSize: 13),
+  ),
+),
+
+                ListTile(
+  contentPadding: EdgeInsets.zero,
+
+  dense: true,
+  visualDensity: VisualDensity.compact,
+  horizontalTitleGap: 2,
+  minLeadingWidth: 0,
+
+  leading: IconButton(
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints(),
+
+    iconSize: 20,
+
+    icon: Icon(
+      checked[1]
+          ? Icons.check_box
+          : Icons.check_box_outline_blank,
+    ),
+
+    onPressed: () async {
+      final prefs =
+          await SharedPreferences.getInstance();
+
+      setState(() {
+        checked[1] = !checked[1];
+        calcularProgreso();
+      });
+
+      await prefs.setBool(
+        '${hoy}_item1',
+        checked[1],
+      );
+    },
+  ),
+
+  title: const Text(
+    'Creatina',
+    style: TextStyle(fontSize: 13),
+  ),
+),
+
+                ListTile(
+  contentPadding: EdgeInsets.zero,
+
+  dense: true,
+  visualDensity: VisualDensity.compact,
+  horizontalTitleGap: 2,
+  minLeadingWidth: 0,
+
+  leading: IconButton(
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints(),
+
+    iconSize: 20,
+
+    icon: Icon(
+      checked[2]
+          ? Icons.check_box
+          : Icons.check_box_outline_blank,
+    ),
+
+    onPressed: () async {
+      final prefs =
+          await SharedPreferences.getInstance();
+
+      setState(() {
+        checked[2] = !checked[2];
+        calcularProgreso();
+      });
+
+      await prefs.setBool(
+        '${hoy}_item2',
+        checked[2],
+      );
+    },
+  ),
+
+  title: const Text(
+    'Gym',
+    style: TextStyle(fontSize: 13),
+  ),
+),
+
+                ListTile(
+  contentPadding: EdgeInsets.zero,
+
+  dense: true,
+  visualDensity: VisualDensity.compact,
+  horizontalTitleGap: 2,
+  minLeadingWidth: 0,
+
+  leading: IconButton(
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints(),
+
+    iconSize: 20,
+
+    icon: Icon(
+      checked[3]
+          ? Icons.check_box
+          : Icons.check_box_outline_blank,
+    ),
+
+    onPressed: () async {
+      final prefs =
+          await SharedPreferences.getInstance();
+
+      setState(() {
+        checked[3] = !checked[3];
+        calcularProgreso();
+      });
+
+      await prefs.setBool(
+        '${hoy}_item3',
+        checked[3],
+      );
+    },
+  ),
+
+  title: const Text(
+    'Cardio',
+    style: TextStyle(fontSize: 13),
+  ),
+),
+
+                ListTile(
+  contentPadding: EdgeInsets.zero,
+
+  dense: true,
+  visualDensity: VisualDensity.compact,
+  horizontalTitleGap: 2,
+  minLeadingWidth: 0,
+
+  leading: IconButton(
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints(),
+
+    iconSize: 20,
+
+    icon: Icon(
+      checked[4]
+          ? Icons.check_box
+          : Icons.check_box_outline_blank,
+    ),
+
+    onPressed: () async {
+      final prefs =
+          await SharedPreferences.getInstance();
+
+      setState(() {
+        checked[4] = !checked[4];
+        calcularProgreso();
+      });
+
+      await prefs.setBool(
+        '${hoy}_item4',
+        checked[4],
+      );
+    },
+  ),
+
+  title: const Text(
+    'Magnesio',
+    style: TextStyle(fontSize: 13),
+  ),
+),
+
+                ExpansionTile(
+                  title: const Text(
+                    "Rewards",
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+
+                  children: [
+
+                    ListTile(
+  contentPadding: EdgeInsets.zero,
+
+  dense: true,
+  visualDensity: VisualDensity.compact,
+  horizontalTitleGap: 2,
+  minLeadingWidth: 0,
+
+  leading: IconButton(
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints(),
+
+    iconSize: 20,
+
+    icon: Icon(
+      checked[5]
+          ? Icons.check_box
+          : Icons.check_box_outline_blank,
+    ),
+
+    onPressed: () async {
+      final prefs =
+          await SharedPreferences.getInstance();
+
+      setState(() {
+        checked[5] = !checked[5];
+        calcularProgreso();
+      });
+
+      await prefs.setBool(
+        '${hoy}_item5',
+        checked[5],
+      );
+    },
+  ),
+
+  title: const Text(
+    'Bing celular',
+    style: TextStyle(fontSize: 13),
+  ),
+),
+
+                    ListTile(
+  contentPadding: EdgeInsets.zero,
+
+  dense: true,
+  visualDensity: VisualDensity.compact,
+  horizontalTitleGap: 2,
+  minLeadingWidth: 0,
+
+  leading: IconButton(
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints(),
+
+    iconSize: 20,
+
+    icon: Icon(
+      checked[6]
+          ? Icons.check_box
+          : Icons.check_box_outline_blank,
+    ),
+
+    onPressed: () async {
+      final prefs =
+          await SharedPreferences.getInstance();
+
+      setState(() {
+        checked[6] = !checked[6];
+        calcularProgreso();
+      });
+
+      await prefs.setBool(
+        '${hoy}_item6',
+        checked[6],
+      );
+    },
+  ),
+
+  title: const Text(
+    'Bing tablet',
+    style: TextStyle(fontSize: 13),
+  ),
+),
+                    ListTile(
+  contentPadding: EdgeInsets.zero,
+
+  dense: true,
+  visualDensity: VisualDensity.compact,
+  horizontalTitleGap: 2,
+  minLeadingWidth: 0,
+
+  leading: IconButton(
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints(),
+
+    iconSize: 20,
+
+    icon: Icon(
+      checked[7]
+          ? Icons.check_box
+          : Icons.check_box_outline_blank,
+    ),
+
+    onPressed: () async {
+      final prefs =
+          await SharedPreferences.getInstance();
+
+      setState(() {
+        checked[7] = !checked[7];
+        calcularProgreso();
+      });
+
+      await prefs.setBool(
+        '${hoy}_item7',
+        checked[7],
+      );
+    },
+  ),
+
+  title: const Text(
+    'Rewards Xbox',
+    style: TextStyle(fontSize: 13),
+  ),
+),
+
+                    ListTile(
+  contentPadding: EdgeInsets.zero,
+
+  dense: true,
+  visualDensity: VisualDensity.compact,
+  horizontalTitleGap: 2,
+  minLeadingWidth: 0,
+
+  leading: IconButton(
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints(),
+
+    iconSize: 20,
+
+    icon: Icon(
+      checked[8]
+          ? Icons.check_box
+          : Icons.check_box_outline_blank,
+    ),
+
+    onPressed: () async {
+      final prefs =
+          await SharedPreferences.getInstance();
+
+      setState(() {
+        checked[8] = !checked[8];
+        calcularProgreso();
+      });
+
+      await prefs.setBool(
+        '${hoy}_item8',
+        checked[8],
+      );
+    },
+  ),
+
+  title: const Text(
+    'Rewards PC',
+    style: TextStyle(fontSize: 13),
+  ),
+),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        
+        ),
+      ),
+
+      const SizedBox(width: 10),
+
+      // ======================================
+      // CÍRCULO DE PROGRESO
+      // ======================================
+
+      Expanded(
+        flex: 2,
+
+        child: Card(
+          elevation: 4,
+
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+
+              children: [
+
+                const Text(
+                  "Progreso diario",
+
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                CircularPercentIndicator(
+                  radius: 55,
+
+                  lineWidth: 10,
+
+                  percent: progreso,
+
+                  animation: true,
+
+                  circularStrokeCap:
+                      CircularStrokeCap.round,
+
+                  progressColor: Colors.black,
+
+                  backgroundColor:
+                      Colors.grey.shade300,
+
+                  center: Text(
+                    "${(progreso * 100).toInt()}%",
+
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                Text(
+                  "${(progreso * checked.length).toInt()} / ${checked.length}",
+
+                  textAlign: TextAlign.center,
+
+                  style: const TextStyle(fontSize: 16),
+                ),
+              ],
+            ),
           ),
         ),
       ),
+    ],
+  ),
+),
 
-      // Contenido principal de la pantalla
-      body: Padding(
-        // Espaciado interno
-        padding: const EdgeInsets.all(16),
 
-        // Organiza widgets verticalmente
-        child: Column(
-          // Lista de widgets hijos
-          children: [
-            // Espacio vertical
+            // ======================================
+            // APARTADO DE CALORÍAS
+            // ======================================
             const SizedBox(height: 20),
-         
-            // Expande la lista para ocupar espacio disponible
-            Expanded(
-              // Lista desplazable
-              child: ListView(
-                // Elementos de la lista
-                children: [
-                  // Primer elemento de checklist
-                  ListTile(
-                    // Icono izquierdo interactivo
-                    leading: IconButton(
-                      // Icono dinámico
-                      icon: Icon(
-                        // Si está marcado muestra checkbox lleno
-                        checked[0]
-                            ? Icons.check_box
-                            // Si no está marcado muestra vacío
-                            : Icons.check_box_outline_blank,
 
-                        // Color del icono
-                        color: Colors.black,
-                      ),
+            const Text(
+              "Registro de calorías",
 
-                      // Acción al presionar
-                      onPressed: () async {
-                        // Acceso al almacenamiento local
-                        final prefs = await SharedPreferences.getInstance();
-
-                        // Actualiza interfaz
-                        setState(() {
-                          // Invierte el valor true/false
-                          checked[0] = !checked[0];
-                          calcularProgreso();
-                        });
-
-                        // Guarda el nuevo valor
-                        await prefs.setBool('${hoy}_item0', checked[0]);
-                      },
-                    ),
-
-                    // Texto de la tarea
-                    title: const Text('Vitaminas'),
-                  ),
-
-                  // Segunda tarea
-                  ListTile(
-                    leading: IconButton(
-                      icon: Icon(
-                        checked[1]
-                            ? Icons.check_box
-                            : Icons.check_box_outline_blank,
-                        color: Colors.black,
-                      ),
-                      onPressed: () async {
-                        // Acceso al almacenamiento local
-                        final prefs = await SharedPreferences.getInstance();
-
-                        // Actualiza interfaz
-                        setState(() {
-                          // Cambia el estado de la tarea
-                          checked[1] = !checked[1];
-                          calcularProgreso();
-                        });
-
-                        // Guarda el estado
-                        await prefs.setBool('${hoy}_item1', checked[1]);
-                      },
-                    ),
-
-                    // Nombre de la tarea
-                    title: const Text('Creatina'),
-                  ),
-
-                  // Tercera tarea
-                  ListTile(
-                    leading: IconButton(
-                      icon: Icon(
-                        checked[2]
-                            ? Icons.check_box
-                            : Icons.check_box_outline_blank,
-                        color: Colors.black,
-                      ),
-                      onPressed: () async {
-                        // Acceso al almacenamiento
-                        final prefs = await SharedPreferences.getInstance();
-
-                        // Refresca interfaz
-                        setState(() {
-                          // Cambia valor booleano
-                          checked[2] = !checked[2];
-                          calcularProgreso();
-                        });
-
-                        // Guarda nuevo estado
-                        await prefs.setBool('${hoy}_item2', checked[2]);
-                      },
-                    ),
-
-                    // Texto visible
-                    title: const Text('Gym'),
-                  ),
-
-                  // Cuarta tarea
-                  ListTile(
-                    leading: IconButton(
-                      icon: Icon(
-                        checked[3]
-                            ? Icons.check_box
-                            : Icons.check_box_outline_blank,
-                        color: Colors.black,
-                      ),
-                      onPressed: () async {
-                        // Acceso a SharedPreferences
-                        final prefs = await SharedPreferences.getInstance();
-
-                        // Actualiza pantalla
-                        setState(() {
-                          // Cambia estado actual
-                          checked[3] = !checked[3];
-                          calcularProgreso();
-                        });
-
-                        // Guarda el dato
-                        await prefs.setBool('${hoy}_item3', checked[3]);
-                      },
-                    ),
-
-                    // Nombre de tarea
-                    title: const Text('Cardio'),
-                  ),
-
-                  // Quinta tarea
-                  ListTile(
-                    leading: IconButton(
-                      icon: Icon(
-                        checked[4]
-                            ? Icons.check_box
-                            : Icons.check_box_outline_blank,
-                        color: Colors.black,
-                      ),
-                      onPressed: () async {
-                        // Obtiene acceso al almacenamiento
-                        final prefs = await SharedPreferences.getInstance();
-
-                        // Redibuja la interfaz
-                        setState(() {
-                          // Cambia true por false o viceversa
-                          checked[4] = !checked[4];
-                          calcularProgreso();
-                        });
-
-                        // Guarda el nuevo estado
-                        await prefs.setBool('${hoy}_item4', checked[4]);
-                      },
-                    ),
-
-                    // Texto mostrado
-                    title: const Text('Magnesio'),
-                  ),
-                  ExpansionTile(
-  
-  title: Row(
-  children: [
-
-    Icon(
-      rewardsCompletado
-          ? Icons.check_box
-          : Icons.check_box_outline_blank,
-      color: Colors.black,
-    ),
-
-    const SizedBox(width: 10),
-
-    const Text(
-      "Rewards",
-      style: TextStyle(
-        fontWeight: FontWeight.bold,
-        fontSize: 18,
-      ),
-    ),
-  ],
-),
-
-  children: [
-
-    ListTile(
-      leading: IconButton(
-        icon: Icon(
-          checked[5]
-              ? Icons.check_box
-              : Icons.check_box_outline_blank,
-          color: Colors.black,
-        ),
-
-        onPressed: () async {
-
-          final prefs =
-              await SharedPreferences.getInstance();
-
-          setState(() {
-
-            checked[5] = !checked[5];
-
-            calcularProgreso();
-          });
-
-          await prefs.setBool(
-            '${hoy}_item5',
-            checked[5],
-          );
-        },
-      ),
-
-      title: const Text('Bing celular'),
-    ),
-
-    ListTile(
-      leading: IconButton(
-        icon: Icon(
-          checked[6]
-              ? Icons.check_box
-              : Icons.check_box_outline_blank,
-          color: Colors.black,
-        ),
-
-        onPressed: () async {
-
-          final prefs =
-              await SharedPreferences.getInstance();
-
-          setState(() {
-
-            checked[6] = !checked[6];
-
-            calcularProgreso();
-          });
-
-          await prefs.setBool(
-            '${hoy}_item6',
-            checked[6],
-          );
-        },
-      ),
-
-      title: const Text('Bing tablet'),
-    ),
-
-    ListTile(
-      leading: IconButton(
-        icon: Icon(
-          checked[7]
-              ? Icons.check_box
-              : Icons.check_box_outline_blank,
-          color: Colors.black,
-        ),
-
-        onPressed: () async {
-
-          final prefs =
-              await SharedPreferences.getInstance();
-
-          setState(() {
-
-            checked[7] = !checked[7];
-
-            calcularProgreso();
-          });
-
-          await prefs.setBool(
-            '${hoy}_item7',
-            checked[7],
-          );
-        },
-      ),
-
-      title: const Text('Rewards Xbox'),
-    ),
-
-    ListTile(
-      leading: IconButton(
-        icon: Icon(
-          checked[8]
-              ? Icons.check_box
-              : Icons.check_box_outline_blank,
-          color: Colors.black,
-        ),
-
-        onPressed: () async {
-
-          final prefs =
-              await SharedPreferences.getInstance();
-
-          setState(() {
-
-            checked[8] = !checked[8];
-
-            calcularProgreso();
-          });
-
-          await prefs.setBool(
-            '${hoy}_item8',
-            checked[8],
-          );
-        },
-      ),
-
-      title: const Text('Rewards PC'),
-    ),
-  ],
-),
-                ],
-              ),
-            ),
-               LinearProgressIndicator(
-              value: progreso,
-              minHeight: 20,
-              backgroundColor: const Color.fromARGB(255, 182, 18, 18),
-              valueColor: const AlwaysStoppedAnimation<Color>(Color.fromARGB(255, 0, 0, 0)),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 10),
 
-            Text("${(progreso * 100).toInt()}% completado"),
+            ElevatedButton(
+              onPressed: () {
+                mostrarDialogoComida();
+              },
+
+              child: const Text("Agregar comida"),
+            ),
+
+            const SizedBox(height: 10),
+
+            Column(
+              children: comidas.map((comida) {
+                return ListTile(
+                  leading: const Icon(Icons.restaurant),
+
+                  title: Text(comida["nombre"]),
+
+                  trailing: Text("${comida["calorias"]} kcal"),
+                );
+              }).toList(),
+            ),
+
+            const SizedBox(height: 10),
+
+            Text(
+              "Total: $totalCalorias kcal",
+
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            ),
+
+            Text(
+              "Restantes: ${metaCalorias - totalCalorias} kcal",
+
+              style: const TextStyle(fontSize: 16),
+            ),
+
+            // ======================================
+            // HISTORIAL SEMANAL
+            // ======================================
+            const SizedBox(height: 10),
+
             ElevatedButton(
               onPressed: () {
                 Navigator.push(
                   context,
+
                   MaterialPageRoute(
                     builder: (context) => const HistorialPage(),
                   ),
                 );
               },
+
               child: const Text("Ver historial semanal"),
             ),
 
@@ -485,9 +868,14 @@ class _HomePageState extends State<HomePage> {
           ],
         ),
       ),
+      ),
     );
   }
 }
+
+// ======================================
+// PANTALLA DE HISTORIAL
+// ======================================
 
 class HistorialPage extends StatefulWidget {
   const HistorialPage({super.key});
@@ -496,14 +884,23 @@ class HistorialPage extends StatefulWidget {
   State<HistorialPage> createState() => _HistorialPageState();
 }
 
+// ======================================
+// ESTADO DEL HISTORIAL
+// ======================================
+
 class _HistorialPageState extends State<HistorialPage> {
   List<String> historial = [];
 
   @override
   void initState() {
     super.initState();
+
     cargarHistorial();
   }
+
+  // ======================================
+  // CARGAR HISTORIAL
+  // ======================================
 
   Future<void> cargarHistorial() async {
     final prefs = await SharedPreferences.getInstance();
@@ -536,18 +933,41 @@ class _HistorialPageState extends State<HistorialPage> {
       if (prefs.getBool('${dia}_item4') == true) {
         texto += '\n✔ Magnesio';
       }
+
       if (prefs.getBool('${dia}_item5') == true) {
         texto += '\n✔ Bing Celular';
       }
+
       if (prefs.getBool('${dia}_item6') == true) {
         texto += '\n✔ Bing Tablet';
       }
+
       if (prefs.getBool('${dia}_item7') == true) {
         texto += '\n✔ Rewards Xbox';
       }
+
       if (prefs.getBool('${dia}_item8') == true) {
         texto += '\n✔ Rewards PC';
       }
+      // =========================
+// CALORÍAS DEL DÍA
+// =========================
+
+List<String> comidasDia =
+    prefs.getStringList('${dia}_comidas') ?? [];
+
+int totalDia = 0;
+
+// Suma calorías
+for (String item in comidasDia) {
+
+  List<String> partes = item.split('|');
+
+  totalDia += int.parse(partes[1]);
+}
+
+// Agrega calorías al historial
+texto += '\n\n🔥 $totalDia / 1800 kcal';
 
       dias.add(texto);
     }
@@ -574,14 +994,13 @@ class _HistorialPageState extends State<HistorialPage> {
 
               child: Text(
                 historial[index],
+
                 style: const TextStyle(fontSize: 18),
               ),
             ),
           );
         },
       ),
-
-      
     );
   }
 }
